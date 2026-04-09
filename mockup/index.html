@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Reimbursement - SAP Fiori</title>
+
+    <script
+        id="sap-ui-bootstrap"
+        src="https://openui5.hana.ondemand.com/resources/sap-ui-core.js"
+        data-sap-ui-theme="sap_horizon"
+        data-sap-ui-libs="sap.m,sap.ui.layout,sap.uxap"
+        data-sap-ui-compatVersion="edge"
+        data-sap-ui-async="true"
+        data-sap-ui-frameOptions="trusted"
+        data-sap-ui-bindingSyntax="complex">
+    </script>
+
+    <script>
+        sap.ui.getCore().attachInit(function () {
+            "use strict";
+
+            // Create main app
+            var app = new sap.m.App({
+                id: "myApp"
+            });
+
+            // ==============================================
+            // WORKLIST PAGE
+            // ==============================================
+
+            // Filter Bar (Smart Filter Bar style - single row)
+            var filterBar = new sap.m.OverflowToolbar({
+                design: "Transparent",
+                content: [
+                    new sap.m.SearchField({
+                        width: "15rem",
+                        placeholder: "Search",
+                        showSearchButton: true
+                    }),
+                    new sap.m.ToolbarSeparator(),
+                    new sap.m.Label({
+                        text: "Expense Type:",
+                        labelFor: "expenseTypeFilter"
+                    }),
+                    new sap.m.ComboBox({
+                        id: "expenseTypeFilter",
+                        width: "12rem",
+                        placeholder: "All",
+                        items: [
+                            new sap.ui.core.Item({ key: "all", text: "All" }),
+                            new sap.ui.core.Item({ key: "travel", text: "Travel" }),
+                            new sap.ui.core.Item({ key: "phone", text: "Phone Bill" }),
+                            new sap.ui.core.Item({ key: "office", text: "Office Supply" }),
+                            new sap.ui.core.Item({ key: "transport", text: "Transportation" }),
+                            new sap.ui.core.Item({ key: "training", text: "Training" }),
+                            new sap.ui.core.Item({ key: "entertainment", text: "Entertainment" })
+                        ]
+                    }),
+                    new sap.m.Label({
+                        text: "Status:",
+                        labelFor: "statusFilter"
+                    }),
+                    new sap.m.ComboBox({
+                        id: "statusFilter",
+                        width: "10rem",
+                        placeholder: "All",
+                        items: [
+                            new sap.ui.core.Item({ key: "all", text: "All" }),
+                            new sap.ui.core.Item({ key: "draft", text: "Draft" }),
+                            new sap.ui.core.Item({ key: "pending", text: "Pending" }),
+                            new sap.ui.core.Item({ key: "approved", text: "Approved" }),
+                            new sap.ui.core.Item({ key: "rejected", text: "Rejected" })
+                        ]
+                    }),
+                    new sap.m.ToolbarSpacer(),
+                    new sap.m.Button({
+                        text: "Go",
+                        type: "Emphasized",
+                        press: function() {
+                            sap.m.MessageToast.show("Apply filters");
+                        }
+                    }),
+                    new sap.m.Button({
+                        text: "Adapt Filters",
+                        icon: "sap-icon://filter",
+                        press: function() {
+                            sap.m.MessageToast.show("Adapt Filters");
+                        }
+                    })
+                ]
+            }).addStyleClass("sapUiSmallMarginTop sapUiSmallMarginBegin sapUiSmallMarginEnd");
+
+            var worklistPage = new sap.m.Page({
+                title: "Expense Reimbursement",
+                showNavButton: false,
+                content: [
+                    filterBar,
+                    new sap.m.Table({
+                        growing: true,
+                        growingThreshold: 10,
+                        mode: sap.m.ListMode.MultiSelect,
+                        headerToolbar: new sap.m.OverflowToolbar({
+                            content: [
+                                new sap.m.Title({
+                                    text: "Items",
+                                    level: "H2"
+                                }),
+                                new sap.m.ToolbarSpacer(),
+                                new sap.m.Button({
+                                    icon: "sap-icon://sort",
+                                    tooltip: "Sort",
+                                    press: function() {
+                                        sap.m.MessageToast.show("Sort");
+                                    }
+                                }),
+                                new sap.m.Button({
+                                    icon: "sap-icon://group-2",
+                                    tooltip: "Group",
+                                    press: function() {
+                                        sap.m.MessageToast.show("Group");
+                                    }
+                                }),
+                                new sap.m.Button({
+                                    icon: "sap-icon://action-settings",
+                                    tooltip: "Settings",
+                                    press: function() {
+                                        sap.m.MessageToast.show("Table settings");
+                                    }
+                                }),
+                                new sap.m.Button({
+                                    text: "AI Review",
+                                    icon: "sap-icon://ai",
+                                    press: function() {
+                                        sap.m.MessageToast.show("AI Review");
+                                    }
+                                }),
+                                new sap.m.Button({
+                                    text: "Create",
+                                    type: "Emphasized",
+                                    icon: "sap-icon://add",
+                                    press: function() {
+                                        sap.m.MessageToast.show("Create new expense");
+                                    }
+                                })
+                            ]
+                        }),
+                        columns: [
+                            new sap.m.Column({
+                                header: new sap.m.Text({ text: "Type" }),
+                                demandPopin: true,
+                                minScreenWidth: "Tablet"
+                            }),
+                            new sap.m.Column({
+                                header: new sap.m.Text({ text: "Request ID" }),
+                                demandPopin: true,
+                                minScreenWidth: "Desktop"
+                            }),
+                            new sap.m.Column({
+                                header: new sap.m.Text({ text: "Destination / Date" }),
+                                demandPopin: true,
+                                minScreenWidth: "Tablet"
+                            }),
+                            new sap.m.Column({
+                                header: new sap.m.Text({ text: "Amount" }),
+                                hAlign: "End",
+                                demandPopin: true,
+                                minScreenWidth: "Desktop"
+                            }),
+                            new sap.m.Column({
+                                header: new sap.m.Text({ text: "Status" }),
+                                demandPopin: false,
+                                minScreenWidth: "Phone"
+                            }),
+                            new sap.m.Column({
+                                header: new sap.m.Text({ text: "AI Review Result" }),
+                                demandPopin: true,
+                                minScreenWidth: "Desktop"
+                            })
+                        ],
+                        items: [
+                            createWorklistItem("🧳", "Travel", "EXP-2026-001", "Beijing", "04/01 - 04/05", "CNY 8,500", "Warning", "Draft", "travel", "Success", "Approved"),
+                            createWorklistItem("🧳", "Travel", "EXP-2026-002", "Shanghai", "04/10 - 04/12", "CNY 5,200", "Information", "Pending", "travel", "Warning", "Needs Review"),
+                            createWorklistItem("📞", "Phone Bill", "EXP-2026-003", "04/15/2026", "Monthly expense", "CNY 350", "Success", "Approved", "nontravel", "Success", "Approved"),
+                            createWorklistItem("🏢", "Office Supply", "EXP-2026-004", "04/18/2026", "Printer toner", "CNY 1,200", "Information", "Pending", "nontravel", "Information", "In Progress"),
+                            createWorklistItem("🚕", "Transportation", "EXP-2026-005", "04/20/2026", "Taxi fare", "CNY 280", "Warning", "Draft", "nontravel", "None", "Not Reviewed"),
+                            createWorklistItem("🧳", "Travel", "EXP-2026-006", "Guangzhou", "03/20 - 03/23", "CNY 6,800", "Success", "Approved", "travel", "Success", "Approved"),
+                            createWorklistItem("📚", "Training", "EXP-2026-007", "04/22/2026", "Online course", "CNY 1,500", "Information", "Pending", "nontravel", "Warning", "Needs Review"),
+                            createWorklistItem("🍽️", "Entertainment", "EXP-2026-008", "04/25/2026", "Client dinner", "CNY 980", "Success", "Approved", "nontravel", "Success", "Approved")
+                        ]
+                    })
+                ]
+            });
+
+            function createWorklistItem(icon, type, id, dest, dateRange, amount, statusState, statusText, pageType, aiReviewState, aiReviewText) {
+                return new sap.m.ColumnListItem({
+                    type: "Navigation",
+                    press: function() {
+                        if (pageType === "travel") {
+                            app.to("travelDetailPage");
+                        } else {
+                            app.to("nonTravelDetailPage");
+                        }
+                    },
+                    cells: [
+                        new sap.m.Text({ text: icon + " " + type }),
+                        new sap.m.Text({ text: id }),
+                        new sap.m.VBox({
+                            items: [
+                                new sap.m.Text({ text: dest }),
+                                new sap.m.Text({ text: dateRange }).addStyleClass("sapUiTinyMarginTop")
+                            ]
+                        }),
+                        new sap.m.ObjectNumber({
+                            number: amount.replace("CNY ", ""),
+                            unit: "CNY"
+                        }),
+                        new sap.m.ObjectStatus({
+                            text: statusText,
+                            state: statusState
+                        }),
+                        new sap.m.ObjectStatus({
+                            text: aiReviewText,
+                            state: aiReviewState,
+                            icon: aiReviewState === "None" ? "" : "sap-icon://ai"
+                        })
+                    ]
+                });
+            }
+
+            // ==============================================
+            // TRAVEL DETAIL PAGE
+            // ==============================================
+            var travelObjectPageLayout = new sap.uxap.ObjectPageLayout({
+                showTitleInHeaderContent: true,
+                upperCaseAnchorBar: false,
+                headerTitle: new sap.uxap.ObjectPageHeader({
+                    objectTitle: "Business Trip to Beijing",
+                    objectSubtitle: "Request ID: EXP-2026-001",
+                    objectImageURI: "sap-icon://travel-expense",
+                    objectImageShape: "Circle",
+                    actions: [
+                        new sap.m.Button({
+                            text: "Submit",
+                            type: "Emphasized",
+                            press: function() {
+                                sap.m.MessageToast.show("Expense submitted");
+                            }
+                        })
+                    ],
+                    navigationBar: new sap.m.Bar({
+                        contentLeft: [
+                            new sap.m.Button({
+                                icon: "sap-icon://nav-back",
+                                press: function() {
+                                    app.back();
+                                }
+                            })
+                        ]
+                    })
+                }),
+                headerContent: [
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Label({ text: "Status" }),
+                            new sap.m.ObjectStatus({
+                                text: "Draft",
+                                state: "Warning"
+                            })
+                        ]
+                    }),
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Label({ text: "AI Review Result" }),
+                            new sap.m.ObjectStatus({
+                                text: "Approved",
+                                state: "Success",
+                                icon: "sap-icon://ai"
+                            })
+                        ]
+                    }),
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Label({ text: "Period" }),
+                            new sap.m.Text({ text: "04/01/2026 - 04/05/2026" })
+                        ]
+                    }),
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Label({ text: "Destination" }),
+                            new sap.m.Text({ text: "Beijing, China" })
+                        ]
+                    }),
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Label({ text: "Total Amount" }),
+                            new sap.m.ObjectNumber({
+                                number: "8,500",
+                                unit: "CNY",
+                                emphasized: true
+                            })
+                        ]
+                    })
+                ],
+                sections: [
+                    // Approval Status Section
+                    new sap.uxap.ObjectPageSection({
+                        title: "Approval Status",
+                        subSections: [
+                            new sap.uxap.ObjectPageSubSection({
+                                blocks: [
+                                    new sap.ui.layout.VerticalLayout({
+                                        width: "100%",
+                                        content: [
+                                            new sap.m.MessageStrip({
+                                                text: "This expense request has not been submitted yet.",
+                                                type: "Warning",
+                                                showIcon: true,
+                                                showCloseButton: false
+                                            }),
+                                            new sap.ui.layout.form.Form({
+                                                editable: false,
+                                                layout: new sap.ui.layout.form.ResponsiveGridLayout({
+                                                    labelSpanXL: 4,
+                                                    labelSpanL: 4,
+                                                    labelSpanM: 4,
+                                                    labelSpanS: 12,
+                                                    adjustLabelSpan: false,
+                                                    emptySpanXL: 0,
+                                                    emptySpanL: 0,
+                                                    emptySpanM: 0,
+                                                    emptySpanS: 0,
+                                                    columnsXL: 2,
+                                                    columnsL: 2,
+                                                    columnsM: 1,
+                                                    singleContainerFullSize: false
+                                                }),
+                                                formContainers: [
+                                                    new sap.ui.layout.form.FormContainer({
+                                                        title: "Submission Information",
+                                                        formElements: [
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Status" }),
+                                                                fields: [new sap.m.Text({ text: "Not Submitted" })]
+                                                            }),
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Submitted Date" }),
+                                                                fields: [new sap.m.Text({ text: "-" })]
+                                                            }),
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Submitted By" }),
+                                                                fields: [new sap.m.Text({ text: "-" })]
+                                                            })
+                                                        ]
+                                                    }),
+                                                    new sap.ui.layout.form.FormContainer({
+                                                        title: "Approval Information",
+                                                        formElements: [
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Approver" }),
+                                                                fields: [new sap.m.Text({ text: "-" })]
+                                                            }),
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Approved Date" }),
+                                                                fields: [new sap.m.Text({ text: "-" })]
+                                                            }),
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Comments" }),
+                                                                fields: [new sap.m.Text({ text: "-" })]
+                                                            })
+                                                        ]
+                                                    })
+                                                ]
+                                            }).addStyleClass("sapUiSmallMarginTop")
+                                        ]
+                                    })
+                                ]
+                            })
+                        ]
+                    }),
+
+                    // Trip Information Section - Display Mode with Edit Button
+                    new sap.uxap.ObjectPageSection({
+                        title: "Trip Information",
+                        subSections: [
+                            new sap.uxap.ObjectPageSubSection({
+                                actions: [
+                                    new sap.m.Button({
+                                        text: "Edit",
+                                        icon: "sap-icon://edit",
+                                        press: function() {
+                                            sap.m.MessageToast.show("Edit trip information");
+                                        }
+                                    })
+                                ],
+                                blocks: [
+                                    new sap.ui.layout.form.Form({
+                                        editable: false,
+                                        layout: new sap.ui.layout.form.ResponsiveGridLayout({
+                                            labelSpanXL: 4,
+                                            labelSpanL: 4,
+                                            labelSpanM: 4,
+                                            labelSpanS: 12,
+                                            adjustLabelSpan: false,
+                                            emptySpanXL: 0,
+                                            emptySpanL: 0,
+                                            emptySpanM: 0,
+                                            emptySpanS: 0,
+                                            columnsXL: 2,
+                                            columnsL: 2,
+                                            columnsM: 1,
+                                            singleContainerFullSize: false
+                                        }),
+                                        formContainers: [
+                                            new sap.ui.layout.form.FormContainer({
+                                                title: "Basic Information",
+                                                formElements: [
+                                                    new sap.ui.layout.form.FormElement({
+                                                        label: new sap.m.Label({ text: "Expense Type", required: true }),
+                                                        fields: [new sap.m.Text({ text: "Travel Expense" })]
+                                                    }),
+                                                    new sap.ui.layout.form.FormElement({
+                                                        label: new sap.m.Label({ text: "Destination", required: true }),
+                                                        fields: [new sap.m.Text({ text: "Beijing, China" })]
+                                                    }),
+                                                    new sap.ui.layout.form.FormElement({
+                                                        label: new sap.m.Label({ text: "Trip Purpose", required: true }),
+                                                        fields: [new sap.m.Text({ text: "Client meeting and project kick-off" })]
+                                                    })
+                                                ]
+                                            }),
+                                            new sap.ui.layout.form.FormContainer({
+                                                title: "Date Information",
+                                                formElements: [
+                                                    new sap.ui.layout.form.FormElement({
+                                                        label: new sap.m.Label({ text: "Start Date", required: true }),
+                                                        fields: [new sap.m.Text({ text: "Apr 1, 2026" })]
+                                                    }),
+                                                    new sap.ui.layout.form.FormElement({
+                                                        label: new sap.m.Label({ text: "End Date", required: true }),
+                                                        fields: [new sap.m.Text({ text: "Apr 5, 2026" })]
+                                                    }),
+                                                    new sap.ui.layout.form.FormElement({
+                                                        label: new sap.m.Label({ text: "Comment" }),
+                                                        fields: [new sap.m.Text({ text: "Business development trip for Q2 projects" })]
+                                                    })
+                                                ]
+                                            })
+                                        ]
+                                    })
+                                ]
+                            })
+                        ]
+                    }),
+
+                    // Expense Items Section
+                    new sap.uxap.ObjectPageSection({
+                        title: "Expense Items",
+                        subSections: [
+                            new sap.uxap.ObjectPageSubSection({
+                                blocks: [
+                                    new sap.m.Table({
+                                        mode: sap.m.ListMode.MultiSelect,
+                                        headerToolbar: new sap.m.OverflowToolbar({
+                                            content: [
+                                                new sap.m.ToolbarSpacer(),
+                                                new sap.m.Button({
+                                                    text: "Add Item",
+                                                    icon: "sap-icon://add",
+                                                    press: function() {
+                                                        sap.m.MessageToast.show("Add new item");
+                                                    }
+                                                }),
+                                                new sap.m.Button({
+                                                    text: "Edit",
+                                                    icon: "sap-icon://edit",
+                                                    press: function() {
+                                                        sap.m.MessageToast.show("Edit item");
+                                                    }
+                                                }),
+                                                new sap.m.Button({
+                                                    text: "Delete",
+                                                    icon: "sap-icon://delete",
+                                                    press: function() {
+                                                        sap.m.MessageToast.show("Delete item");
+                                                    }
+                                                })
+                                            ]
+                                        }),
+                                        columns: [
+                                            new sap.m.Column({ header: new sap.m.Text({ text: "Category" }) }),
+                                            new sap.m.Column({ header: new sap.m.Text({ text: "Description" }) }),
+                                            new sap.m.Column({ header: new sap.m.Text({ text: "Date" }) }),
+                                            new sap.m.Column({ header: new sap.m.Text({ text: "Amount" }), hAlign: "End" }),
+                                            new sap.m.Column({ header: new sap.m.Text({ text: "Attachment" }), hAlign: "Center" })
+                                        ],
+                                        items: [
+                                            createExpenseItem("🏨 Hotel", "Hotel Reservation", "Beijing Hotel", "04/01/2026", "CNY 3,200", "(4 nights)", true),
+                                            createExpenseItem("✈️ Air Ticket", "BJS ↔ SHA", "Round trip", "04/01/2026", "CNY 2,800", "", true),
+                                            createExpenseItem("🚕 Transport", "Taxi", "Airport-Hotel", "04/02/2026", "CNY 350", "", false),
+                                            createExpenseItem("🍽️ Meal", "Client Dinner", "Restaurant", "04/03/2026", "CNY 1,250", "", true),
+                                            createExpenseItem("📱 Other", "Mobile data", "Roaming fee", "04/04/2026", "CNY 150", "", false)
+                                        ],
+                                        footer: new sap.m.OverflowToolbar({
+                                            content: [
+                                                new sap.m.ToolbarSpacer(),
+                                                new sap.m.Label({ text: "Total Items:" }),
+                                                new sap.m.ObjectNumber({
+                                                    number: "7,750",
+                                                    unit: "CNY"
+                                                }),
+                                                new sap.m.Label({ text: "Requested:" }).addStyleClass("sapUiMediumMarginBegin"),
+                                                new sap.m.ObjectNumber({
+                                                    number: "8,500",
+                                                    unit: "CNY",
+                                                    emphasized: true
+                                                })
+                                            ]
+                                        })
+                                    })
+                                ]
+                            })
+                        ]
+                    }),
+
+                    // Attachments Section
+                    new sap.uxap.ObjectPageSection({
+                        title: "Attachments",
+                        subSections: [
+                            new sap.uxap.ObjectPageSubSection({
+                                actions: [
+                                    new sap.m.Button({
+                                        text: "Upload",
+                                        icon: "sap-icon://upload",
+                                        press: function() {
+                                            sap.m.MessageToast.show("Upload file");
+                                        }
+                                    })
+                                ],
+                                blocks: [
+                                    new sap.m.List({
+                                        items: [
+                                            new sap.m.StandardListItem({
+                                                title: "Trip_Approval.pdf",
+                                                description: "125 KB • 04/01/2026",
+                                                icon: "sap-icon://pdf-attachment",
+                                                type: "Active"
+                                            }),
+                                            new sap.m.StandardListItem({
+                                                title: "Meeting_Minutes.docx",
+                                                description: "89 KB • 04/05/2026",
+                                                icon: "sap-icon://doc-attachment",
+                                                type: "Active"
+                                            })
+                                        ]
+                                    })
+                                ]
+                            })
+                        ]
+                    }),
+
+                    // AI Comments Section
+                    new sap.uxap.ObjectPageSection({
+                        title: "AI Comments",
+                        titleUppercase: false,
+                        subSections: [
+                            new sap.uxap.ObjectPageSubSection({
+                                blocks: [
+                                    new sap.m.VBox({
+                                        items: [
+                                            new sap.m.Label({
+                                                text: "AI Review Result",
+                                                design: "Bold"
+                                            }),
+                                            new sap.m.ObjectStatus({
+                                                text: "Approved",
+                                                state: "Success",
+                                                icon: "sap-icon://ai"
+                                            }).addStyleClass("sapUiSmallMarginTop sapUiSmallMarginBottom"),
+                                            new sap.m.Label({
+                                                text: "AI Analysis & Recommendations",
+                                                design: "Bold"
+                                            }),
+                                            new sap.m.TextArea({
+                                                value: "AI Review Summary:\n\n✓ All expense items have been verified and are compliant with company policy.\n✓ The total amount (CNY 8,500) is within the approved budget for business trips to Beijing.\n✓ Hotel expenses are reasonable and match the standard corporate rate for 4-star hotels in Beijing.\n✓ Flight tickets are economy class as per travel policy.\n✓ Meal expenses are within the daily allowance limit (CNY 400/day).\n✓ All receipts and supporting documents have been provided.\n\nRecommendations:\n• Consider booking flights earlier to get better rates (potential savings: CNY 500-800).\n• The mobile roaming charges can be reduced by purchasing a local SIM card for future trips.\n\nCompliance Check:\n✓ Trip purpose aligns with business objectives\n✓ All approvals obtained before travel\n✓ Expense categories are correctly classified\n✓ No policy violations detected\n\nOverall Assessment: This expense report meets all company requirements and is recommended for approval.",
+                                                rows: 15,
+                                                width: "100%",
+                                                editable: false
+                                            }).addStyleClass("sapUiSmallMarginTop")
+                                        ]
+                                    })
+                                ]
+                            })
+                        ]
+                    })
+                ]
+            });
+
+            function createExpenseItem(category, desc1, desc2, date, amount, amountDesc, hasAttachment) {
+                var attachmentButtons = [
+                    new sap.m.Button({
+                        icon: "sap-icon://attachment",
+                        type: "Transparent",
+                        tooltip: "Upload attachment",
+                        press: function() {
+                            sap.m.MessageToast.show("Upload attachment");
+                        }
+                    })
+                ];
+
+                if (hasAttachment) {
+                    attachmentButtons.push(
+                        new sap.m.Button({
+                            icon: "sap-icon://document",
+                            type: "Transparent",
+                            tooltip: "View attachments",
+                            press: function() {
+                                sap.m.MessageToast.show("View attachments");
+                            }
+                        })
+                    );
+                }
+
+                return new sap.m.ColumnListItem({
+                    cells: [
+                        new sap.m.Text({ text: category }),
+                        new sap.m.VBox({
+                            items: [
+                                new sap.m.Text({ text: desc1 }),
+                                new sap.m.Text({ text: desc2 }).addStyleClass("sapUiTinyMarginTop")
+                            ]
+                        }),
+                        new sap.m.Text({ text: date }),
+                        new sap.m.VBox({
+                            items: amountDesc ? [
+                                new sap.m.Text({ text: amount }),
+                                new sap.m.Text({ text: amountDesc }).addStyleClass("sapUiTinyMarginTop")
+                            ] : [
+                                new sap.m.Text({ text: amount })
+                            ],
+                            alignItems: "End"
+                        }),
+                        new sap.m.HBox({
+                            justifyContent: "Center",
+                            items: attachmentButtons
+                        })
+                    ]
+                });
+            }
+
+            // ==============================================
+            // NON-TRAVEL DETAIL PAGE
+            // ==============================================
+            var nonTravelObjectPageLayout = new sap.uxap.ObjectPageLayout({
+                showTitleInHeaderContent: true,
+                upperCaseAnchorBar: false,
+                headerTitle: new sap.uxap.ObjectPageHeader({
+                    objectTitle: "Monthly Phone Bill",
+                    objectSubtitle: "Request ID: EXP-2026-003",
+                    objectImageURI: "sap-icon://phone",
+                    objectImageShape: "Circle",
+                    navigationBar: new sap.m.Bar({
+                        contentLeft: [
+                            new sap.m.Button({
+                                icon: "sap-icon://nav-back",
+                                press: function() {
+                                    app.back();
+                                }
+                            })
+                        ]
+                    })
+                }),
+                headerContent: [
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Label({ text: "Status" }),
+                            new sap.m.ObjectStatus({
+                                text: "Approved",
+                                state: "Success"
+                            })
+                        ]
+                    }),
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Label({ text: "AI Review Result" }),
+                            new sap.m.ObjectStatus({
+                                text: "Approved",
+                                state: "Success",
+                                icon: "sap-icon://ai"
+                            })
+                        ]
+                    }),
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Label({ text: "Date" }),
+                            new sap.m.Text({ text: "04/15/2026" })
+                        ]
+                    }),
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Label({ text: "Expense Type" }),
+                            new sap.m.Text({ text: "Phone Bill" })
+                        ]
+                    }),
+                    new sap.m.VBox({
+                        items: [
+                            new sap.m.Label({ text: "Total Amount" }),
+                            new sap.m.ObjectNumber({
+                                number: "350",
+                                unit: "CNY",
+                                emphasized: true
+                            })
+                        ]
+                    })
+                ],
+                sections: [
+                    // Approval Status Section
+                    new sap.uxap.ObjectPageSection({
+                        title: "Approval Status",
+                        subSections: [
+                            new sap.uxap.ObjectPageSubSection({
+                                blocks: [
+                                    new sap.ui.layout.VerticalLayout({
+                                        width: "100%",
+                                        content: [
+                                            new sap.m.MessageStrip({
+                                                text: "This expense request has been approved by Manager Zhang Wei on 04/16/2026.",
+                                                type: "Success",
+                                                showIcon: true,
+                                                showCloseButton: false
+                                            }),
+                                            new sap.ui.layout.form.Form({
+                                                editable: false,
+                                                layout: new sap.ui.layout.form.ResponsiveGridLayout({
+                                                    labelSpanXL: 4,
+                                                    labelSpanL: 4,
+                                                    labelSpanM: 4,
+                                                    labelSpanS: 12,
+                                                    adjustLabelSpan: false,
+                                                    emptySpanXL: 0,
+                                                    emptySpanL: 0,
+                                                    emptySpanM: 0,
+                                                    emptySpanS: 0,
+                                                    columnsXL: 2,
+                                                    columnsL: 2,
+                                                    columnsM: 1,
+                                                    singleContainerFullSize: false
+                                                }),
+                                                formContainers: [
+                                                    new sap.ui.layout.form.FormContainer({
+                                                        title: "Submission Information",
+                                                        formElements: [
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Status" }),
+                                                                fields: [new sap.m.ObjectStatus({
+                                                                    text: "Approved",
+                                                                    state: "Success"
+                                                                })]
+                                                            }),
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Submitted Date" }),
+                                                                fields: [new sap.m.Text({ text: "04/15/2026" })]
+                                                            }),
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Submitted By" }),
+                                                                fields: [new sap.m.Text({ text: "Employee John Doe" })]
+                                                            })
+                                                        ]
+                                                    }),
+                                                    new sap.ui.layout.form.FormContainer({
+                                                        title: "Approval Information",
+                                                        formElements: [
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Approver" }),
+                                                                fields: [new sap.m.Text({ text: "Manager Zhang Wei" })]
+                                                            }),
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Approved Date" }),
+                                                                fields: [new sap.m.Text({ text: "04/16/2026" })]
+                                                            }),
+                                                            new sap.ui.layout.form.FormElement({
+                                                                label: new sap.m.Label({ text: "Comments" }),
+                                                                fields: [new sap.m.Text({ text: "Expense approved. All receipts verified." })]
+                                                            })
+                                                        ]
+                                                    })
+                                                ]
+                                            }).addStyleClass("sapUiSmallMarginTop")
+                                        ]
+                                    })
+                                ]
+                            })
+                        ]
+                    }),
+
+                    // Expense Information Section - Display Mode with Edit Button
+                    new sap.uxap.ObjectPageSection({
+                        title: "Expense Information",
+                        subSections: [
+                            new sap.uxap.ObjectPageSubSection({
+                                actions: [
+                                    new sap.m.Button({
+                                        text: "Edit",
+                                        icon: "sap-icon://edit",
+                                        press: function() {
+                                            sap.m.MessageToast.show("Edit expense information");
+                                        }
+                                    })
+                                ],
+                                blocks: [
+                                    new sap.ui.layout.form.Form({
+                                        editable: false,
+                                        layout: new sap.ui.layout.form.ResponsiveGridLayout({
+                                            labelSpanXL: 4,
+                                            labelSpanL: 4,
+                                            labelSpanM: 4,
+                                            labelSpanS: 12,
+                                            adjustLabelSpan: false,
+                                            emptySpanXL: 0,
+                                            emptySpanL: 0,
+                                            emptySpanM: 0,
+                                            emptySpanS: 0,
+                                            columnsXL: 2,
+                                            columnsL: 2,
+                                            columnsM: 1,
+                                            singleContainerFullSize: false
+                                        }),
+                                        formContainers: [
+                                            new sap.ui.layout.form.FormContainer({
+                                                title: "Basic Information",
+                                                formElements: [
+                                                    new sap.ui.layout.form.FormElement({
+                                                        label: new sap.m.Label({ text: "Expense Type", required: true }),
+                                                        fields: [new sap.m.Text({ text: "Phone Bill" })]
+                                                    }),
+                                                    new sap.ui.layout.form.FormElement({
+                                                        label: new sap.m.Label({ text: "Expense Date", required: true }),
+                                                        fields: [new sap.m.Text({ text: "04/15/2026" })]
+                                                    })
+                                                ]
+                                            }),
+                                            new sap.ui.layout.form.FormContainer({
+                                                title: "Amount & Description",
+                                                formElements: [
+                                                    new sap.ui.layout.form.FormElement({
+                                                        label: new sap.m.Label({ text: "Total Amount", required: true }),
+                                                        fields: [new sap.m.ObjectNumber({
+                                                            number: "350.00",
+                                                            unit: "CNY"
+                                                        })]
+                                                    }),
+                                                    new sap.ui.layout.form.FormElement({
+                                                        label: new sap.m.Label({ text: "Description" }),
+                                                        fields: [new sap.m.VBox({
+                                                            items: [
+                                                                new sap.m.Text({ text: "Monthly mobile phone charges - March 2026" }),
+                                                                new sap.m.Text({ text: "Including business calls and data usage" })
+                                                            ]
+                                                        })]
+                                                    })
+                                                ]
+                                            })
+                                        ]
+                                    })
+                                ]
+                            })
+                        ]
+                    }),
+
+                    // Expense Items Section
+                    new sap.uxap.ObjectPageSection({
+                        title: "Expense Items",
+                        subSections: [
+                            new sap.uxap.ObjectPageSubSection({
+                                blocks: [
+                                    new sap.m.Table({
+                                        columns: [
+                                            new sap.m.Column({ header: new sap.m.Text({ text: "Category" }) }),
+                                            new sap.m.Column({ header: new sap.m.Text({ text: "Description" }) }),
+                                            new sap.m.Column({ header: new sap.m.Text({ text: "Date" }) }),
+                                            new sap.m.Column({ header: new sap.m.Text({ text: "Amount" }), hAlign: "End" }),
+                                            new sap.m.Column({ header: new sap.m.Text({ text: "Attachment" }), hAlign: "Center" })
+                                        ],
+                                        items: [
+                                            createExpenseItem("📞 Phone Bill", "Mobile plan", "Monthly fee", "04/15/2026", "CNY 250", "", true),
+                                            createExpenseItem("📞 Phone Bill", "International calls", "Business calls", "04/15/2026", "CNY 100", "", true)
+                                        ],
+                                        footer: new sap.m.OverflowToolbar({
+                                            content: [
+                                                new sap.m.ToolbarSpacer(),
+                                                new sap.m.Label({ text: "Total:" }),
+                                                new sap.m.ObjectNumber({
+                                                    number: "350",
+                                                    unit: "CNY",
+                                                    emphasized: true
+                                                })
+                                            ]
+                                        })
+                                    })
+                                ]
+                            })
+                        ]
+                    }),
+
+                    // Attachments Section
+                    new sap.uxap.ObjectPageSection({
+                        title: "Attachments",
+                        subSections: [
+                            new sap.uxap.ObjectPageSubSection({
+                                blocks: [
+                                    new sap.m.List({
+                                        items: [
+                                            new sap.m.StandardListItem({
+                                                title: "Phone_Bill_March2026.pdf",
+                                                description: "245 KB • 04/15/2026",
+                                                icon: "sap-icon://pdf-attachment",
+                                                type: "Active"
+                                            })
+                                        ]
+                                    })
+                                ]
+                            })
+                        ]
+                    }),
+
+                    // AI Comments Section
+                    new sap.uxap.ObjectPageSection({
+                        title: "AI Comments",
+                        titleUppercase: false,
+                        subSections: [
+                            new sap.uxap.ObjectPageSubSection({
+                                blocks: [
+                                    new sap.m.VBox({
+                                        items: [
+                                            new sap.m.Label({
+                                                text: "AI Review Result",
+                                                design: "Bold"
+                                            }),
+                                            new sap.m.ObjectStatus({
+                                                text: "Approved",
+                                                state: "Success",
+                                                icon: "sap-icon://ai"
+                                            }).addStyleClass("sapUiSmallMarginTop sapUiSmallMarginBottom"),
+                                            new sap.m.Label({
+                                                text: "AI Analysis & Recommendations",
+                                                design: "Bold"
+                                            }),
+                                            new sap.m.TextArea({
+                                                value: "AI Review Summary:\n\n✓ Phone bill expense has been verified and is compliant with company policy.\n✓ The total amount (CNY 350) is within the monthly phone allowance limit.\n✓ Expense breakdown shows reasonable usage patterns:\n  - Monthly plan: CNY 250 (standard corporate rate)\n  - International calls: CNY 100 (business-related)\n✓ Supporting invoice has been provided and verified.\n✓ Expense date matches the billing period (March 2026).\n\nCompliance Check:\n✓ Within monthly allowance limit (CNY 500)\n✓ Business usage confirmed\n✓ Proper documentation provided\n✓ No policy violations detected\n\nRecommendations:\n• Current usage is optimal and within budget.\n• No cost-saving opportunities identified.\n\nOverall Assessment: This expense report meets all company requirements and is recommended for approval.",
+                                                rows: 15,
+                                                width: "100%",
+                                                editable: false
+                                            }).addStyleClass("sapUiSmallMarginTop")
+                                        ]
+                                    })
+                                ]
+                            })
+                        ]
+                    })
+                ]
+            });
+
+            // Wrap ObjectPageLayout in Page
+            var travelDetailPage = new sap.m.Page("travelDetailPage", {
+                showHeader: false,
+                content: [travelObjectPageLayout]
+            });
+
+            var nonTravelDetailPage = new sap.m.Page("nonTravelDetailPage", {
+                showHeader: false,
+                content: [nonTravelObjectPageLayout]
+            });
+
+            // Add pages to app
+            app.addPage(worklistPage);
+            app.addPage(travelDetailPage);
+            app.addPage(nonTravelDetailPage);
+
+            // Place app in body
+            app.placeAt("content");
+        });
+    </script>
+
+    <style>
+        html, body, #content {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+</head>
+<body class="sapUiBody" id="content">
+</body>
+</html>
