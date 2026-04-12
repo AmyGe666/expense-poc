@@ -1,0 +1,7 @@
+ID;ruleID;policy_ID;ruleType;category;cityTier;thresholdValue;severity;weight;description
+02234567-89ab-cdef-0123-456789abcdef;HOTEL_TIER1_MAX;01234567-89ab-cdef-0123-456789abcdef;Threshold;Accommodation;Tier1;1500.00;Hard;10;Maximum hotel expense for Tier 1 cities (Beijing, Shanghai, Shenzhen)
+03234567-89ab-cdef-0123-456789abcdef;HOTEL_TIER2_MAX;01234567-89ab-cdef-0123-456789abcdef;Threshold;Accommodation;Tier2;1000.00;Hard;8;Maximum hotel expense for Tier 2 cities
+04234567-89ab-cdef-0123-456789abcdef;HOTEL_TIER3_MAX;01234567-89ab-cdef-0123-456789abcdef;Threshold;Accommodation;Tier3;600.00;Hard;6;Maximum hotel expense for Tier 3 cities
+05234567-89ab-cdef-0123-456789abcdef;FLIGHT_DOMESTIC_MAX;01234567-89ab-cdef-0123-456789abcdef;Threshold;Transportation;;2000.00;Soft;5;Recommended maximum for domestic flights
+06234567-89ab-cdef-0123-456789abcdef;MEAL_TIER1_MAX;11234567-89ab-cdef-0123-456789abcdef;Threshold;Meals;Tier1;200.00;Soft;3;Daily meal allowance for Tier 1 cities
+07234567-89ab-cdef-0123-456789abcdef;MEAL_TIER2_MAX;11234567-89ab-cdef-0123-456789abcdef;Threshold;Meals;Tier2;150.00;Soft;3;Daily meal allowance for Tier 2 cities

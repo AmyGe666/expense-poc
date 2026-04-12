@@ -1,0 +1,97 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.ui.layout.form">
+    <Dialog
+        title="Rule Mapping - Map Chunks to Rules"
+        contentWidth="900px"
+        contentHeight="600px"
+        resizable="true"
+        draggable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <MessageStrip
+                    text="Select rules for each chunk. You can select multiple rules per chunk."
+                    type="Information"
+                    showIcon="true"
+                    class="sapUiSmallMarginBottom"/>
+
+                <Toolbar class="sapUiSmallMarginBottom">
+                    <ToolbarSpacer/>
+                    <Button
+                        text="Auto Map All Chunks"
+                        icon="sap-icon://flight"
+                        type="Emphasized"
+                        press=".onAutoMapAllChunks"
+                        tooltip="Use AI to automatically map all chunks to similar rules"/>
+                </Toolbar>
+
+                <Table
+                    id="chunkMappingTable"
+                    items="{mapping>/chunks}"
+                    mode="None"
+                    class="sapUiSmallMarginTop">
+                    <columns>
+                        <Column width="8em">
+                            <Text text="Chunk #"/>
+                        </Column>
+                        <Column width="12em">
+                            <Text text="Document"/>
+                        </Column>
+                        <Column minScreenWidth="Tablet" demandPopin="true">
+                            <Text text="Content Preview"/>
+                        </Column>
+                        <Column width="20em">
+                            <Text text="Mapped Rules"/>
+                        </Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem>
+                            <cells>
+                                <ObjectNumber
+                                    number="{mapping>chunkIndex}"
+                                    emphasized="true"/>
+
+                                <Text
+                                    text="{mapping>documentName}"
+                                    maxLines="2"/>
+
+                                <VBox>
+                                    <Text
+                                        text="{mapping>content}"
+                                        maxLines="3"/>
+                                    <Text
+                                        text="Length: {mapping>contentLength} chars"
+                                        class="sapUiTinyMarginTop"/>
+                                </VBox>
+
+                                <MultiComboBox
+                                    selectedKeys="{mapping>selectedRules}"
+                                    selectionChange=".onRuleSelectionChange"
+                                    items="{mapping>/rules}"
+                                    width="100%"
+                                    placeholder="Select rules...">
+                                    <core:Item
+                                        key="{mapping>ID}"
+                                        text="{mapping>ruleID} - {mapping>category}"/>
+                                </MultiComboBox>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button
+                text="Save Mappings"
+                type="Emphasized"
+                icon="sap-icon://save"
+                press=".onSaveMappings"/>
+        </beginButton>
+        <endButton>
+            <Button
+                text="Cancel"
+                press=".onCancelMapping"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

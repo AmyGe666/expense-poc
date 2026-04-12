@@ -1,0 +1,89 @@
+_schema-version: '3.1'
+ID: expense-management
+version: 1.0.0
+description: Expense Policy Management Application
+parameters:
+  enable-parallel-deployments: true
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npm install --production
+        - npx -p @sap/cds-dk cds build --production
+
+modules:
+  # CAP Server Module
+  - name: expense-management-srv
+    type: nodejs
+    path: gen/srv
+    parameters:
+      buildpack: nodejs_buildpack
+      memory: 512M
+      disk-quota: 1024M
+    build-parameters:
+      builder: npm
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+    requires:
+      - name: expense-management-db
+      - name: expense-management-aicore
+        properties:
+          EMBEDDING_DEPLOYMENT_URL: ~{deployment-url}
+          AI_RESOURCE_GROUP: ~{resource-group}
+      - name: expense-management-auth
+
+  # Database Deployer Module
+  - name: expense-management-db-deployer
+    type: hdb
+    path: gen/db
+    parameters:
+      buildpack: nodejs_buildpack
+      memory: 256M
+      disk-quota: 1024M
+    requires:
+      - name: expense-management-db
+
+  # Application Router Module
+  - name: expense-management-app
+    type: approuter.nodejs
+    path: app
+    parameters:
+      disk-quota: 512M
+      memory: 256M
+      keep-existing-routes: true
+    requires:
+      - name: expense-management-auth
+      - name: srv-api
+        group: destinations
+        properties:
+          name: backend
+          url: ~{srv-url}
+          forwardAuthToken: true
+
+resources:
+  # HANA Cloud Database
+  - name: expense-management-db
+    type: com.sap.xs.hdi-container
+    parameters:
+      service: hana
+      service-plan: hdi-shared
+    properties:
+      hdi-container-name: ${service-name}
+
+  # SAP Generative AI Hub (AI Core) - Use existing service
+  - name: expense-management-aicore
+    type: org.cloudfoundry.existing-service
+    parameters:
+      service-name: sapai-core-dev
+    properties:
+      deployment-url: https://api.ai.intprod-eu12.eu-central-1.aws.ml.hana.ondemand.com/v2/inference/deployments/d201cb74ed940ff1
+      resource-group: default
+
+  # XSUAA (Authorization & Authentication) - Use existing service
+  - name: expense-management-auth
+    type: org.cloudfoundry.existing-service
+    parameters:
+      service-name: expense-management-uaa

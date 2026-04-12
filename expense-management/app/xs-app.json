@@ -1,0 +1,26 @@
+{
+  "welcomeFile": "/policy-management/webapp/index.html",
+  "authenticationMethod": "route",
+  "routes": [
+    {
+      "source": "^/policy-management/webapp/(.*)$",
+      "target": "$1",
+      "localDir": "policy-management/webapp",
+      "authenticationType": "xsuaa"
+    },
+    {
+      "source": "^/policy/(.*)$",
+      "target": "/odata/v4/policy/$1",
+      "destination": "backend",
+      "authenticationType": "xsuaa",
+      "csrfProtection": true
+    },
+    {
+      "source": "^/odata/v4/policy/(.*)$",
+      "target": "/odata/v4/policy/$1",
+      "destination": "backend",
+      "authenticationType": "xsuaa",
+      "csrfProtection": true
+    }
+  ]
+}

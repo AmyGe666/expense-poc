@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Policy Management</title>
+    <script
+        id="sap-ui-bootstrap"
+        src="https://sapui5.hana.ondemand.com/1.120.0/resources/sap-ui-core.js"
+        data-sap-ui-theme="sap_horizon"
+        data-sap-ui-libs="sap.m,sap.ui.core,sap.f,sap.fe.templates"
+        data-sap-ui-resourceroots='{
+            "policymanagement": "./"
+        }'
+        data-sap-ui-compatVersion="edge"
+        data-sap-ui-async="true"
+        data-sap-ui-preload="async"
+        data-sap-ui-xx-waitForTheme="true"
+        data-sap-ui-frameOptions="trusted"
+    ></script>
+    <script>
+        sap.ui.getCore().attachInit(function() {
+            sap.ui.require([
+                "sap/ui/core/ComponentContainer"
+            ], function(ComponentContainer) {
+                new ComponentContainer({
+                    name: "policymanagement",
+                    settings: {
+                        id: "policymanagement"
+                    },
+                    async: true,
+                    manifest: true,
+                    height: "100%"
+                }).placeAt("content");
+            });
+        });
+    </script>
+    <style>
+        html, body, #content {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="sapUiBody" id="content"></body>
+</html>

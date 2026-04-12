@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Navigation Test</title>
+    <script>
+        // Test if navigation works by checking hash change
+        window.addEventListener('hashchange', function() {
+            console.log('Hash changed to:', window.location.hash);
+        });
+
+        // Log clicks
+        document.addEventListener('click', function(e) {
+            console.log('Clicked:', e.target);
+        });
+    </script>
+</head>
+<body>
+    <h1>Navigation Test</h1>
+    <p>Open browser console (F12) and then:</p>
+    <ol>
+        <li>Go to: <a href="index.html">Main App (index.html)</a></li>
+        <li>Click on a row in the worklist</li>
+        <li>Check console for messages</li>
+        <li>Check if hash changes</li>
+    </ol>
+
+    <h2>Direct Links (should work):</h2>
+    <ul>
+        <li><a href="index.html#/ExpensePolicy(01234567-89ab-cdef-0123-456789abcdef)">Travel Policy 2026</a></li>
+        <li><a href="index.html#/ExpensePolicy(11234567-89ab-cdef-0123-456789abcdef)">Meal Policy 2026</a></li>
+    </ul>
+
+    <h2>Debug Info:</h2>
+    <p>If clicking doesn't work, check:</p>
+    <ul>
+        <li>Is the row clickable? (cursor changes to pointer)</li>
+        <li>Any console errors?</li>
+        <li>Does the hash in URL bar change when clicking?</li>
+    </ul>
+</body>
+</html>

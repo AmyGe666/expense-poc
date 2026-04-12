@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Document Upload Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        button {
+            background: #0070f2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #005bb5;
+        }
+        input[type="file"] {
+            margin: 10px 0;
+        }
+        select, input[type="text"] {
+            padding: 8px;
+            margin: 5px;
+            width: 200px;
+        }
+        .result {
+            background: #f5f5f5;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>📄 Policy Document Upload & Processing</h1>
+
+    <div class="section">
+        <h2>Step 1: Upload Document</h2>
+        <label>Select Policy:</label>
+        <select id="policySelect">
+            <option value="EXP_TRAVEL_2026">EXP_TRAVEL_2026</option>
+            <option value="EXP_MEAL_2026">EXP_MEAL_2026</option>
+        </select>
+        <br><br>
+        <label>Select File (PDF, DOCX, or TXT):</label>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.txt">
+        <br><br>
+        <button onclick="uploadDocument()">📤 Upload Document</button>
+        <div id="uploadResult" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="section">
+        <h2>Step 2: Process Document into Chunks</h2>
+        <label>Document ID:</label>
+        <input type="text" id="documentID" placeholder="Enter document ID">
+        <br>
+        <label>Chunk Size:</label>
+        <input type="number" id="chunkSize" value="500">
+        <label>Overlap Size:</label>
+        <input type="number" id="overlapSize" value="50">
+        <br><br>
+        <button onclick="processDocument()">⚙️ Process Document</button>
+        <div id="processResult" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="section">
+        <h2>Step 3: Auto-Map Chunks to Rules</h2>
+        <label>Document ID:</label>
+        <input type="text" id="mapDocumentID" placeholder="Enter document ID">
+        <br><br>
+        <button onclick="autoMapChunks()">🔗 Auto-Map Chunks</button>
+        <div id="mapResult" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="section">
+        <h2>View Data</h2>
+        <button onclick="viewDocuments()">📋 View All Documents</button>
+        <button onclick="viewChunks()">📝 View All Chunks</button>
+        <button onclick="viewMappings()">🔗 View All Mappings</button>
+        <div id="viewResult" class="result" style="display:none;"></div>
+    </div>
+
+    <script>
+        async function uploadDocument() {
+            const fileInput = document.getElementById('fileInput');
+            const policyID = document.getElementById('policySelect').value;
+            const file = fileInput.files[0];
+
+            if (!file) {
+                alert('Please select a file');
+                return;
+            }
+
+            const resultDiv = document.getElementById('uploadResult');
+            resultDiv.textContent = 'Uploading...';
+            resultDiv.style.display = 'block';
+
+            try {
+                // Read file as base64
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    const arrayBuffer = e.target.result;
+                    const base64 = btoa(
+                        new Uint8Array(arrayBuffer)
+                            .reduce((data, byte) => data + String.fromCharCode(byte), '')
+                    );
+
+                    const response = await fetch('/policy/uploadPolicyDocument', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            policyID: policyID,
+                            fileName: file.name,
+                            content: base64,
+                            mimeType: file.type || 'text/plain'
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        resultDiv.className = 'result success';
+                        resultDiv.textContent = `✅ Success!\nDocument ID: ${result.documentID}\nFile: ${result.fileName}\n${result.message}\n\nCopy this ID for Step 2: ${result.documentID}`;
+                        document.getElementById('documentID').value = result.documentID;
+                        document.getElementById('mapDocumentID').value = result.documentID;
+                    } else {
+                        throw new Error(result.error?.message || 'Upload failed');
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Error: ${error.message}`;
+            }
+        }
+
+        async function processDocument() {
+            const documentID = document.getElementById('documentID').value;
+            const chunkSize = parseInt(document.getElementById('chunkSize').value);
+            const overlapSize = parseInt(document.getElementById('overlapSize').value);
+
+            if (!documentID) {
+                alert('Please enter document ID');
+                return;
+            }
+
+            const resultDiv = document.getElementById('processResult');
+            resultDiv.textContent = 'Processing...';
+            resultDiv.style.display = 'block';
+
+            try {
+                const response = await fetch('/policy/processDocument', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        documentID,
+                        chunkSize,
+                        overlapSize
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = `✅ Success!\nChunks Created: ${result.chunkCount}\nStatus: ${result.status}\n${result.message}`;
+                } else {
+                    throw new Error(result.error?.message || 'Processing failed');
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Error: ${error.message}`;
+            }
+        }
+
+        async function autoMapChunks() {
+            const documentID = document.getElementById('mapDocumentID').value;
+
+            if (!documentID) {
+                alert('Please enter document ID');
+                return;
+            }
+
+            const resultDiv = document.getElementById('mapResult');
+            resultDiv.textContent = 'Auto-mapping...';
+            resultDiv.style.display = 'block';
+
+            try {
+                const response = await fetch('/policy/autoMapChunksToRules', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ documentID })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = `✅ Success!\nMappings Created: ${result.mappingCount}\n${result.message}`;
+                } else {
+                    throw new Error(result.error?.message || 'Auto-mapping failed');
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Error: ${error.message}`;
+            }
+        }
+
+        async function viewDocuments() {
+            const resultDiv = document.getElementById('viewResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = 'Loading...';
+
+            try {
+                const response = await fetch('/policy/PolicyDocument');
+                const data = await response.json();
+                resultDiv.className = 'result';
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Error: ${error.message}`;
+            }
+        }
+
+        async function viewChunks() {
+            const resultDiv = document.getElementById('viewResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = 'Loading...';
+
+            try {
+                const response = await fetch('/policy/DocumentChunk');
+                const data = await response.json();
+                resultDiv.className = 'result';
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Error: ${error.message}`;
+            }
+        }
+
+        async function viewMappings() {
+            const resultDiv = document.getElementById('viewResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = 'Loading...';
+
+            try {
+                const response = await fetch('/policy/ChunkRuleMapping?$expand=rule,chunk');
+                const data = await response.json();
+                resultDiv.className = 'result';
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Error: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

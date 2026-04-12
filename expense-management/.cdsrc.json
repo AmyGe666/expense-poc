@@ -1,0 +1,11 @@
+{
+  "fiori": {
+    "apps": [
+      {
+        "id": "policymanagement",
+        "name": "Policy Management",
+        "path": "app/policy-management"
+      }
+    ]
+  }
+}

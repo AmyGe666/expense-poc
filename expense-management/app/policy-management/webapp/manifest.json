@@ -1,0 +1,182 @@
+{
+  "_version": "1.59.0",
+  "sap.app": {
+    "id": "policymanagement",
+    "type": "application",
+    "i18n": "i18n/i18n.properties",
+    "applicationVersion": {
+      "version": "1.0.0"
+    },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "dataSources": {
+      "mainService": {
+        "uri": "/odata/v4/policy/",
+        "type": "OData",
+        "settings": {
+          "odataVersion": "4.0"
+        }
+      }
+    }
+  },
+  "sap.cloud": {
+    "public": true,
+    "service": "expense-management"
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "icons": {
+      "icon": "sap-icon://business-objects-experience"
+    },
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "flexEnabled": true,
+    "dependencies": {
+      "minUI5Version": "1.120.0",
+      "libs": {
+        "sap.m": {},
+        "sap.ui.core": {},
+        "sap.f": {},
+        "sap.suite.ui.generic.template": {},
+        "sap.ui.comp": {},
+        "sap.ui.generic.app": {},
+        "sap.ui.table": {},
+        "sap.ushell": {},
+        "sap.fe.templates": {}
+      }
+    },
+    "contentDensities": {
+      "compact": true,
+      "cozy": true
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "policymanagement.i18n.i18n"
+        }
+      },
+      "": {
+        "dataSource": "mainService",
+        "preload": true,
+        "settings": {
+          "synchronizationMode": "None",
+          "operationMode": "Server",
+          "autoExpandSelect": true,
+          "earlyRequests": true
+        }
+      }
+    },
+    "resources": {
+      "css": []
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.m.routing.Router",
+        "viewType": "XML",
+        "async": true
+      },
+      "routes": [
+        {
+          "pattern": ":?query:",
+          "name": "ExpensePolicyList",
+          "target": "ExpensePolicyList"
+        },
+        {
+          "pattern": "ExpensePolicy({key}):?query:",
+          "name": "ExpensePolicyObjectPage",
+          "target": "ExpensePolicyObjectPage"
+        }
+      ],
+      "targets": {
+        "ExpensePolicyList": {
+          "type": "Component",
+          "id": "ExpensePolicyList",
+          "name": "sap.fe.templates.ListReport",
+          "options": {
+            "settings": {
+              "contextPath": "/ExpensePolicy",
+              "variantManagement": "Page",
+              "initialLoad": true,
+              "controlConfiguration": {
+                "@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "type": "ResponsiveTable",
+                    "selectionMode": "None",
+                    "selectAll": false
+                  },
+                  "actions": {}
+                }
+              },
+              "navigation": {
+                "ExpensePolicy": {
+                  "detail": {
+                    "route": "ExpensePolicyObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ExpensePolicyObjectPage": {
+          "type": "Component",
+          "id": "ExpensePolicyObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/ExpensePolicy",
+              "entitySet": "ExpensePolicy",
+              "controlConfiguration": {
+                "documents/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "type": "ResponsiveTable",
+                    "selectionMode": "Multi"
+                  },
+                  "actions": {
+                    "deleteDocument": {
+                      "press": "policymanagement.ext.ObjectPageExtension.deleteDocuments",
+                      "text": "Delete",
+                      "enabled": "{= ${ui>/isEditable} === false && ${internal>selectedContexts}.length > 0 }",
+                      "requiresSelection": true
+                    }
+                  }
+                }
+              },
+              "content": {
+                "header": {
+                  "actions": {
+                    "uploadDoc": {
+                      "press": "policymanagement.ext.ObjectPageExtension.uploadDoc",
+                      "text": "Upload Document",
+                      "enabled": true
+                    },
+                    "generateRuleEmbeddings": {
+                      "press": "policymanagement.ext.ObjectPageExtension.generateRuleEmbeddings",
+                      "text": "Generate Rule Embeddings",
+                      "enabled": true
+                    },
+                    "ruleMapping": {
+                      "press": "policymanagement.ext.ObjectPageExtension.ruleMapping",
+                      "text": "Rule Mapping",
+                      "enabled": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "sap.fiori": {
+    "registrationIds": [],
+    "archeType": "transactional"
+  }
+}
